@@ -1,0 +1,10 @@
+---
+# Local run — executes directly on this machine.
+# Usage: ansible-playbook site.yml --ask-become-pass
+all:
+  hosts:
+    localhost:
+      ansible_connection: local
+      ansible_user: "{{ lookup('env', 'USER') }}"
+      ansible_user_dir: "{{ lookup('env', 'HOME') }}"
+      ansible_python_interpreter: /usr/bin/python3

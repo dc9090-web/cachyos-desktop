@@ -1,0 +1,57 @@
+---
+- name: Ensure NerdFonts install root exists
+  ansible.builtin.file:
+    path: "{{ nerd_fonts_install_dir }}"
+    state: directory
+    mode: "0755"
+  become: true
+
+- name: Ensure per-family directories exist
+  ansible.builtin.file:
+    path: "{{ nerd_fonts_install_dir }}/{{ item.name }}"
+    state: directory
+    mode: "0755"
+  loop: "{{ nerd_fonts }}"
+  loop_control:
+    label: "{{ item.name }}"
+  become: true
+
+- name: Download Nerd Font zips
+  ansible.builtin.get_url:
+    url: "{{ nerd_fonts_release_url }}/{{ item.zip }}"
+    dest: "/tmp/{{ item.zip }}"
+    mode: "0644"
+  loop: "{{ nerd_fonts }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Extract Nerd Fonts into per-family directory
+  ansible.builtin.unarchive:
+    src: "/tmp/{{ item.zip }}"
+    dest: "{{ nerd_fonts_install_dir }}/{{ item.name }}"
+    remote_src: true
+    creates: "{{ nerd_fonts_install_dir }}/{{ item.name }}/.installed-{{ nerd_fonts_version }}"
+  loop: "{{ nerd_fonts }}"
+  loop_control:
+    label: "{{ item.name }}"
+  become: true
+  notify: Refresh font cache
+
+- name: Mark families as installed for this version (idempotency guard)
+  ansible.builtin.file:
+    path: "{{ nerd_fonts_install_dir }}/{{ item.name }}/.installed-{{ nerd_fonts_version }}"
+    state: touch
+    mode: "0644"
+  loop: "{{ nerd_fonts }}"
+  loop_control:
+    label: "{{ item.name }}"
+  become: true
+  changed_when: false
+
+- name: Clean up downloaded zips
+  ansible.builtin.file:
+    path: "/tmp/{{ item.zip }}"
+    state: absent
+  loop: "{{ nerd_fonts }}"
+  loop_control:
+    label: "{{ item.name }}"

@@ -1,0 +1,24 @@
+general.import = ["{{ dracula_theme_dir }}/dracula.toml"]
+
+[terminal.shell]
+program = "{{ alacritty_shell_program }}"
+args = {{ alacritty_shell_args | to_json }}
+
+[font]
+size = {{ alacritty_font_size }}
+
+[font.normal]
+family = "{{ alacritty_font_family }}"
+style = "Regular"
+
+[font.bold]
+family = "{{ alacritty_font_family }}"
+style = "Bold"
+
+[font.italic]
+family = "{{ alacritty_font_family }}"
+style = "Italic"
+
+[font.bold_italic]
+family = "{{ alacritty_font_family }}"
+style = "Bold Italic"

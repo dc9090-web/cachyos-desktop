@@ -1,0 +1,10 @@
+---
+firefox_policies_dir: /etc/firefox/policies
+
+# Add-ons (themes count) installed via Firefox enterprise policy. Each
+# entry is the AMO "latest" XPI URL. Firefox downloads and installs them
+# on next launch. Themes still require a one-click "Enable" by the user
+# the first time — Firefox doesn't auto-activate installed themes.
+firefox_extensions_to_install:
+  # Dracula Dark Theme (official, by zenorocha) — slug: dracula-dark-colorscheme
+  - https://addons.mozilla.org/firefox/downloads/latest/dracula-dark-colorscheme/latest.xpi

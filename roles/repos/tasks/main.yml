@@ -1,0 +1,11 @@
+---
+- name: Configure Sublime Text repo
+  ansible.builtin.import_tasks: sublime_text.yml
+
+- name: Configure LizardByte repo
+  ansible.builtin.import_tasks: lizardbyte.yml
+
+- name: Refresh pacman package database
+  community.general.pacman:
+    update_cache: true
+  become: true

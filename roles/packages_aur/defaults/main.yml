@@ -1,0 +1,25 @@
+---
+aur_helper: paru
+
+# Each entry is a dict with:
+#   name:             AUR package name (required)
+#   noprovides:       pass --noprovides to paru (default: true — avoids interactive
+#                     provider prompts); set false to let paru resolve via Provides
+#   assume_installed: space-separated packages to pass to --assume-installed
+#                     (optional — used to skip a dep that would conflict with an
+#                     already-installed equivalent; also disables --noprovides)
+aur_packages:
+  - name: google-chrome
+  - name: hexchat
+  - name: brave-bin
+  - name: librewolf-bin
+  - name: moonlight-qt
+  - name: postman-bin
+  - name: gitkraken
+  - name: balena-etcher
+    assume_installed: "nodejs-lts-jod" # system nodejs satisfies the dep at runtime
+  - name: visual-studio-code-bin
+  - name: claude-desktop-bin           # prebuilt — avoids nodejs-lts-hydrogen build dep
+  - name: 1password
+  - name: proton-vpn-gtk-app
+  - name: proton-mail-bin

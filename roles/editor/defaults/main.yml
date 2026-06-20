@@ -1,0 +1,7 @@
+---
+lazyvim_starter_repo: https://github.com/LazyVim/starter.git
+nvim_config_dir: "{{ target_home }}/.config/nvim"
+
+# If true, back up an existing ~/.config/nvim before laying down LazyVim.
+# We never overwrite an existing config silently.
+lazyvim_backup_existing: true

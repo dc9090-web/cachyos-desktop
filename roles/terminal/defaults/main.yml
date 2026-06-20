@@ -1,0 +1,13 @@
+---
+alacritty_config_dir: "{{ target_home }}/.config/alacritty"
+dracula_theme_repo: https://github.com/dracula/alacritty.git
+dracula_theme_dir: "{{ alacritty_config_dir }}/dracula"
+
+alacritty_font_family: JetBrainsMono Nerd Font
+alacritty_font_size: 10
+
+# Shell Alacritty spawns. Explicit so new terminals get zsh + Oh My Zsh
+# immediately, without waiting for chsh to take effect on next login.
+# `--login` makes zsh source /etc/profile and ~/.zprofile.
+alacritty_shell_program: /usr/bin/zsh
+alacritty_shell_args: ["--login"]

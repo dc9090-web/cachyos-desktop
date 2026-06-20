@@ -1,0 +1,42 @@
+---
+- name: Resolve absolute path to zsh
+  ansible.builtin.command: which zsh
+  register: zsh_path
+  changed_when: false
+
+- name: Install Oh My Zsh
+  ansible.builtin.shell: >
+    sh -c "$(curl -fsSL {{ oh_my_zsh_install_url }})" "" --unattended --keep-zshrc
+  args:
+    creates: "{{ oh_my_zsh_dir }}"
+  become: true
+  become_user: "{{ target_user }}"
+
+- name: Clone zsh-syntax-highlighting plugin
+  ansible.builtin.git:
+    repo: "{{ zsh_syntax_highlighting_repo }}"
+    dest: "{{ zsh_syntax_highlighting_dir }}"
+    depth: 1
+    update: true
+  become: true
+  become_user: "{{ target_user }}"
+
+# Render a managed .zshrc that bypasses CachyOS's cachyos-zsh-config wrapper
+# (which loads Powerlevel10k). The template sources Oh My Zsh directly with
+# ZSH_THEME="" and initialises Starship as the prompt. Surgical edits to the
+# existing .zshrc didn't work because cachyos-config.zsh is sourced on line 1
+# and registers a precmd hook that wins over Starship's eval at the end.
+- name: Render managed .zshrc (replaces CachyOS default to enable Starship)
+  ansible.builtin.template:
+    src: zshrc.j2
+    dest: "{{ zshrc_path }}"
+    mode: "0644"
+    backup: true
+  become: true
+  become_user: "{{ target_user }}"
+
+- name: Set zsh as the default shell for the target user
+  ansible.builtin.user:
+    name: "{{ target_user }}"
+    shell: "{{ zsh_path.stdout }}"
+  become: true

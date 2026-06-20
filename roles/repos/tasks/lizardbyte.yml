@@ -1,0 +1,10 @@
+---
+- name: LizardByte — add repo block to pacman.conf
+  ansible.builtin.blockinfile:
+    path: "{{ pacman_conf_path }}"
+    marker: "# {mark} ANSIBLE MANAGED: lizardbyte"
+    block: |
+      [{{ lizardbyte_repo_name }}]
+      SigLevel = {{ lizardbyte_siglevel }}
+      Server = {{ lizardbyte_repo_server }}
+  become: true

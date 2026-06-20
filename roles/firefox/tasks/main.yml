@@ -1,0 +1,19 @@
+---
+- name: Ensure Firefox policies directory exists
+  ansible.builtin.file:
+    path: "{{ firefox_policies_dir }}"
+    state: directory
+    mode: "0755"
+  become: true
+
+- name: Write Firefox policies.json
+  ansible.builtin.copy:
+    content: "{{ firefox_policies | to_nice_json(indent=2) }}\n"
+    dest: "{{ firefox_policies_dir }}/policies.json"
+    mode: "0644"
+  vars:
+    firefox_policies:
+      policies:
+        Extensions:
+          Install: "{{ firefox_extensions_to_install }}"
+  become: true

@@ -1,0 +1,11 @@
+---
+oh_my_zsh_dir: "{{ target_home }}/.oh-my-zsh"
+oh_my_zsh_install_url: https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh
+
+zsh_syntax_highlighting_repo: https://github.com/zsh-users/zsh-syntax-highlighting.git
+zsh_syntax_highlighting_dir: "{{ oh_my_zsh_dir }}/custom/plugins/zsh-syntax-highlighting"
+
+zshrc_path: "{{ target_home }}/.zshrc"
+zsh_plugins:
+  - git
+  - zsh-syntax-highlighting

@@ -1,0 +1,38 @@
+---
+- name: Sublime Text — download signing key
+  ansible.builtin.get_url:
+    url: "{{ sublime_text_key_url }}"
+    dest: /tmp/sublimehq-pub.gpg
+    mode: "0644"
+    force: false
+
+- name: Sublime Text — check if key is already trusted by pacman
+  ansible.builtin.command: pacman-key --list-keys {{ sublime_text_key_id }}
+  register: sublime_key_check
+  changed_when: false
+  failed_when: false
+  become: true
+
+- name: Sublime Text — add signing key to pacman keyring
+  ansible.builtin.command: pacman-key --add /tmp/sublimehq-pub.gpg
+  when: sublime_key_check.rc != 0
+  become: true
+
+- name: Sublime Text — locally sign the key
+  ansible.builtin.command: pacman-key --lsign-key {{ sublime_text_key_id }}
+  when: sublime_key_check.rc != 0
+  become: true
+
+- name: Sublime Text — clean up downloaded key
+  ansible.builtin.file:
+    path: /tmp/sublimehq-pub.gpg
+    state: absent
+
+- name: Sublime Text — add repo block to pacman.conf
+  ansible.builtin.blockinfile:
+    path: "{{ pacman_conf_path }}"
+    marker: "# {mark} ANSIBLE MANAGED: sublime-text"
+    block: |
+      [{{ sublime_text_repo_name }}]
+      Server = {{ sublime_text_repo_server }}
+  become: true

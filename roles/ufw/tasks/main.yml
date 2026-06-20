@@ -1,0 +1,27 @@
+---
+# UFW ships pre-installed on CachyOS — this role configures and enables it.
+
+- name: Set UFW default incoming policy
+  community.general.ufw:
+    default: "{{ ufw_default_incoming }}"
+    direction: incoming
+  become: true
+
+- name: Set UFW default outgoing policy
+  community.general.ufw:
+    default: "{{ ufw_default_outgoing }}"
+    direction: outgoing
+  become: true
+
+- name: Allow all traffic in on trusted interfaces
+  community.general.ufw:
+    rule: allow
+    interface: "{{ item }}"
+    direction: in
+  loop: "{{ ufw_trusted_interfaces }}"
+  become: true
+
+- name: Enable UFW
+  community.general.ufw:
+    state: enabled
+  become: true

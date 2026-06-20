@@ -1,0 +1,35 @@
+---
+- name: CachyOS desktop provisioning
+  hosts: all
+  gather_facts: true
+
+  vars:
+    # For local runs: ansible_user is the current user.
+    # For remote runs: ansible_user is set in the inventory (inventory_remote.yml).
+    target_user: "{{ ansible_user }}"
+    # Derived from target_user, not ansible_user_dir — the latter resolves to
+    # /root because become=True in ansible.cfg causes gather_facts to run as
+    # root, leaking root's HOME into the fact.
+    target_home: "/home/{{ target_user }}"
+
+  roles:
+    - role: os_update
+      tags: [os_update]
+    - role: repos
+      tags: [repos]
+    - role: packages_pacman
+      tags: [packages, pacman]
+    - role: ufw
+      tags: [ufw]
+    - role: packages_aur
+      tags: [packages, aur]
+    - role: fonts
+      tags: [fonts]
+    - role: shell
+      tags: [shell]
+    - role: terminal
+      tags: [terminal]
+    - role: firefox
+      tags: [firefox]
+    - role: editor
+      tags: [editor]

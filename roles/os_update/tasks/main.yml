@@ -1,0 +1,29 @@
+---
+- name: Refresh CachyOS mirror list
+  ansible.builtin.command: cachyos-rate-mirrors
+  become: true
+  when: os_update_refresh_mirrors
+  changed_when: true
+
+- name: Update keyring packages first
+  community.general.pacman:
+    name: "{{ os_update_keyrings }}"
+    state: latest
+    update_cache: true
+  become: true
+
+- name: Full system upgrade (pacman -Syu)
+  community.general.pacman:
+    upgrade: true
+    update_cache: true
+  become: true
+  register: pacman_upgrade
+
+- name: Note if a kernel package was updated (manual reboot recommended)
+  ansible.builtin.debug:
+    msg: >-
+      A kernel/critical package was updated. Reboot before relying on the
+      new kernel.
+  when:
+    - pacman_upgrade.packages is defined
+    - pacman_upgrade.packages | select('search', '^linux') | list | length > 0

@@ -1,0 +1,9 @@
+---
+# Default policies
+ufw_default_incoming: deny
+ufw_default_outgoing: allow
+
+# Interfaces added to the allow-in list. Tailscale's tun goes here
+# so the whole tailnet is trusted (SSH, Sunshine, etc.)
+ufw_trusted_interfaces:
+  - tailscale0

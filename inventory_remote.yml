@@ -1,0 +1,16 @@
+---
+# Remote run — targets the CachyOS box over SSH.
+# Usage: ansible-playbook -i inventory_remote.yml site.yml --ask-become-pass
+#
+# Fill in:
+#   ansible_host — IP address or hostname of the CachyOS box
+#   ansible_user — your login username on the box
+#
+# SSH key auth is strongly recommended. Copy your key first:
+#   ssh-copy-id <ansible_user>@<ansible_host>
+all:
+  hosts:
+    cachyos:
+      ansible_host: 10.1.1.221
+      ansible_user: daniel
+      ansible_python_interpreter: /usr/bin/python3

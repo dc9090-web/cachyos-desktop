@@ -1,0 +1,71 @@
+---
+pacman_packages:
+  # Shells / TUI
+  - zsh
+  - starship  # cross-shell prompt (replaces CachyOS's default powerlevel10k)
+  - htop
+  - btop
+  - nvtop
+  - nload
+  - dysk
+  - tmux
+  - fastfetch
+  # Networking
+  - tailscale
+  - openssh
+  - curl
+  - wget
+  - speedtest-cli
+  # Browsers
+  - firefox  # binary build from Mozilla, NOT the flatpak
+  # Communication
+  - discord
+  - signal-desktop
+  # Media
+  - vlc
+  - mpv
+  - gimp
+  # Files / remote
+  - filezilla
+  - remmina
+  - okular
+  # Gaming
+  - steam
+  # Desktop / app store
+  - cosmic-store  # COSMIC desktop's software store (Flatpak/native frontend)
+  # Containers
+  - docker
+  - docker-buildx
+  - docker-compose
+  - ctop
+  # Editors / terminal
+  - nano
+  - neovim
+  - alacritty
+  - obsidian
+  - sublime-text  # from the sublime-text repo (configured in roles/repos)
+  # Game streaming host (pairs with moonlight-qt from AUR)
+  - sunshine      # from the lizardbyte repo (configured in roles/repos)
+  # LazyVim recommended deps (used by the editor role too — installing
+  # here keeps them under pacman's control)
+  - git
+  - ripgrep
+  - fd
+  - lazygit
+  - unzip
+
+# Whether to enable the tailscaled service after install.
+enable_tailscaled: true
+
+# Whether to enable and start sshd after install.
+enable_sshd: true
+
+# Whether to enable and start docker.service.
+enable_docker: true
+
+# Users added to the `docker` group (rootless docker access).
+# WARNING: docker group membership is effectively equivalent to root,
+# since anyone in the group can run privileged containers. Set to []
+# to skip group additions entirely.
+docker_users:
+  - "{{ target_user }}"

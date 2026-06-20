@@ -1,0 +1,9 @@
+---
+# Refresh CachyOS mirrors before upgrading. Set to false to skip.
+os_update_refresh_mirrors: true
+
+# Keyring packages updated before the main system upgrade to avoid
+# signature failures on stale systems.
+os_update_keyrings:
+  - archlinux-keyring
+  - cachyos-keyring
