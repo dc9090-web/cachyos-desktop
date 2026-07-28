@@ -8,6 +8,8 @@ aur_helper: paru
 #   assume_installed: space-separated packages to pass to --assume-installed
 #                     (optional — used to skip a dep that would conflict with an
 #                     already-installed equivalent; also disables --noprovides)
+#   env:              dict of environment variables exported for the build
+#                     (optional — e.g. npm overrides needed by a PKGBUILD)
 aur_packages:
   - name: google-chrome
   - name: hexchat
@@ -16,8 +18,9 @@ aur_packages:
   - name: moonlight-qt
   - name: postman-bin
   - name: gitkraken
-  - name: balena-etcher
-    assume_installed: "nodejs-lts-jod" # system nodejs satisfies the dep at runtime
+  - name: etcher-bin                   # prebuilt balena-etcher; the source package
+                                       # (balena-etcher) is unbuildable with npm >= 12
+                                       # (removed --arch flag) and drags in electron37
   - name: visual-studio-code-bin
   - name: claude-desktop-bin           # prebuilt — avoids nodejs-lts-hydrogen build dep
   - name: 1password

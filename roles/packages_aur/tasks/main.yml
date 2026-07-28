@@ -34,6 +34,7 @@
       {{ item.name }}
   become: true
   become_user: "{{ target_user }}"
+  environment: "{{ item.env | default({}) }}"
   loop: "{{ aur_packages }}"
   loop_control:
     label: "{{ item.name }}"
