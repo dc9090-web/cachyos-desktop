@@ -53,9 +53,10 @@ pacman_packages:
   # AI
   - claude-code     # Claude Code CLI; cachyos repo
   - claude-desktop  # official Claude desktop app; cachyos repo
-  # Yutani: terminal, WhatsApp client and COSMIC panel applets, all from
-  # the yutani repo (configured in roles/repos). The applets still have to
-  # be placed by hand: Settings → Desktop → Panel → Applets.
+  # From the yutani repo (configured in roles/repos): Yutani (EVE Online
+  # live thumbnails and hotkeys), a WhatsApp client and COSMIC panel
+  # applets. The applets still have to be placed by hand:
+  # Settings → Desktop → Panel → Applets.
   - yutani
   - whatsapp-cosmic-git
   - yutani-sysmon
