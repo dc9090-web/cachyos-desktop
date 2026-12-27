@@ -50,7 +50,7 @@ ansible-playbook site.yml --ask-become-pass --check --diff
 
 Tags available: `os_update`, `repos`, `packages` (covers pacman + aur),
 `pacman`, `ufw`, `aur`, `moonshine`, `fonts`, `shell`, `terminal`,
-`firefox`, `editor`.
+`firefox`, `editor`, `claude_code`.
 
 ## Layout
 
@@ -74,12 +74,13 @@ Tags available: `os_update`, `repos`, `packages` (covers pacman + aur),
     ├── shell/                   # zsh + Oh My Zsh + zsh-syntax-highlighting
     ├── terminal/                # alacritty + Dracula theme
     ├── firefox/                 # enterprise policies.json (Dracula theme)
-    └── editor/                  # LazyVim starter
+    ├── editor/                  # LazyVim starter
+    └── claude_code/             # ~/AI workspace, status line, Claude Code settings.json
 ```
 
 Execution order in [site.yml](site.yml):
 `os_update → repos → packages_pacman → ufw → packages_aur → moonshine →
-fonts → shell → terminal → firefox → editor`.
+fonts → shell → terminal → firefox → editor → claude_code`.
 
 ## Roles
 
@@ -405,6 +406,43 @@ Add more themes/extensions by appending AMO `latest.xpi` URLs to
 LazyVim does its plugin sync the first time you launch `nvim` —
 intentional, not Ansible's job.
 
+### `claude_code`
+
+[roles/claude_code/tasks/main.yml](roles/claude_code/tasks/main.yml)
+
+Sets up Claude Code for the target user. The `claude-code` package itself
+comes from `packages_pacman`; this role does what lives in the home
+directory:
+
+1. Creates the workspace folder `~/AI`
+2. Clones the [status line](https://github.com/dc9090-web/claude-status-line)
+   into `~/AI/statusline` and copies `statusline.sh` to
+   `~/.claude/statusline.sh` (executable). It is a two-line Dracula status
+   line: directory, git state, model and effort on the first line;
+   context, 5h quota, 7d quota, cost and churn on the second. Needs `jq`
+   and `git`, which the role installs, plus a truecolor terminal with
+   emoji support
+3. Merges a `statusLine` entry pointing at that script into
+   `~/.claude/settings.json`
+
+`settings.json` is **merged, never replaced**. Claude Code and you both
+write to it (theme, permissions you've granted, …), so keys the role
+doesn't manage are left alone, and a file that isn't valid JSON fails
+the play rather than being overwritten. The first run re-indents the
+file and sorts its keys; after that a run with nothing to change reports
+no change.
+
+Knobs in [defaults/main.yml](roles/claude_code/defaults/main.yml):
+
+- `claude_code_workspace_dir` — the workspace folder (default `~/AI`)
+- `claude_code_statusline_enabled` — set `false` to skip the status line
+- `claude_code_statusline_version` — branch or tag of the status line repo
+- `claude_code_settings` — a dict of extra keys merged into
+  `settings.json`; see the [settings reference](https://code.claude.com/docs/en/settings)
+
+To pick up a newer status line, re-run with `--tags claude_code`: the
+checkout is updated and the script re-copied.
+
 ## Customization
 
 Each role exposes its knobs through `defaults/main.yml`:
@@ -418,6 +456,7 @@ Each role exposes its knobs through `defaults/main.yml`:
 - Change OMZ plugins → [shell/defaults/main.yml](roles/shell/defaults/main.yml)
 - Change Alacritty font → [terminal/defaults/main.yml](roles/terminal/defaults/main.yml)
 - Add Firefox extensions/themes → [firefox/defaults/main.yml](roles/firefox/defaults/main.yml)
+- Claude Code workspace, status line, settings → [claude_code/defaults/main.yml](roles/claude_code/defaults/main.yml)
 
 ## Out of Scope
 

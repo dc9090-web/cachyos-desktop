@@ -1,0 +1,81 @@
+---
+- name: Ensure the status line's dependencies are installed
+  community.general.pacman:
+    name:
+      - git
+      - jq
+    state: present
+  become: true
+  when: claude_code_statusline_enabled | bool
+
+- name: Ensure the AI workspace folder exists
+  ansible.builtin.file:
+    path: "{{ claude_code_workspace_dir }}"
+    state: directory
+    mode: "0755"
+  become: true
+  become_user: "{{ target_user }}"
+
+# 0700, as Claude Code creates it: the directory holds session history and
+# credentials.
+- name: Ensure the Claude Code config directory exists
+  ansible.builtin.file:
+    path: "{{ claude_code_config_dir }}"
+    state: directory
+    mode: "0700"
+  become: true
+  become_user: "{{ target_user }}"
+
+- name: Clone the status line into the workspace
+  ansible.builtin.git:
+    repo: "{{ claude_code_statusline_repo }}"
+    dest: "{{ claude_code_statusline_checkout }}"
+    version: "{{ claude_code_statusline_version }}"
+  become: true
+  become_user: "{{ target_user }}"
+  when: claude_code_statusline_enabled | bool
+
+- name: Install the status line script into ~/.claude
+  ansible.builtin.copy:
+    src: "{{ claude_code_statusline_checkout }}/statusline.sh"
+    dest: "{{ claude_code_statusline_dest }}"
+    remote_src: true
+    mode: "0755"
+  become: true
+  become_user: "{{ target_user }}"
+  when: claude_code_statusline_enabled | bool
+
+# settings.json is merged, never replaced: Claude Code and the user both
+# write to it (theme, granted permissions, ...). An unparsable file fails
+# the play here rather than being overwritten.
+- name: Check for an existing Claude Code settings.json
+  ansible.builtin.stat:
+    path: "{{ claude_code_settings_path }}"
+  register: claude_code_settings_stat
+
+- name: Read the existing Claude Code settings.json
+  ansible.builtin.slurp:
+    src: "{{ claude_code_settings_path }}"
+  register: claude_code_settings_slurp
+  when: claude_code_settings_stat.stat.exists
+
+- name: Work out the merged Claude Code settings
+  ansible.builtin.set_fact:
+    claude_code_settings_merged: >-
+      {{ ((claude_code_settings_slurp.content | b64decode | from_json)
+          if claude_code_settings_stat.stat.exists else {})
+         | combine(claude_code_statusline_setting if (claude_code_statusline_enabled | bool) else {}, recursive=True)
+         | combine(claude_code_settings, recursive=True) }}
+  vars:
+    claude_code_statusline_setting:
+      statusLine:
+        type: command
+        command: "{{ claude_code_statusline_dest }}"
+
+- name: Write the merged Claude Code settings.json
+  ansible.builtin.copy:
+    content: "{{ claude_code_settings_merged | to_nice_json(indent=2) }}\n"
+    dest: "{{ claude_code_settings_path }}"
+    mode: "0644"
+  become: true
+  become_user: "{{ target_user }}"

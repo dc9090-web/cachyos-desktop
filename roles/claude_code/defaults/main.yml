@@ -1,0 +1,26 @@
+---
+# Claude Code itself (the `claude-code` package) is installed by
+# roles/packages_pacman. This role sets up what lives in the user's home:
+# a workspace folder, the status line, and settings.json.
+
+# Workspace folder for AI projects. Created empty, owned by the user.
+claude_code_workspace_dir: "{{ target_home }}/AI"
+
+# Status line (https://github.com/dc9090-web/claude-status-line): a two-line
+# Dracula status line showing directory, git, model, effort, context, quotas,
+# cost and churn. The repo is cloned into the workspace and the script copied
+# to ~/.claude/, so a later `git pull` + playbook run picks up changes.
+claude_code_statusline_enabled: true
+claude_code_statusline_repo: https://github.com/dc9090-web/claude-status-line.git
+claude_code_statusline_version: main
+claude_code_statusline_checkout: "{{ claude_code_workspace_dir }}/statusline"
+claude_code_statusline_dest: "{{ target_home }}/.claude/statusline.sh"
+
+claude_code_config_dir: "{{ target_home }}/.claude"
+claude_code_settings_path: "{{ claude_code_config_dir }}/settings.json"
+
+# Extra keys merged into ~/.claude/settings.json, on top of the statusLine
+# entry the role manages. Keys already in the file that aren't named here
+# (theme, permissions you granted by hand, ...) are left as they are.
+# Reference: https://code.claude.com/docs/en/settings
+claude_code_settings: {}

@@ -35,3 +35,5 @@
       tags: [firefox]
     - role: editor
       tags: [editor]
+    - role: claude_code
+      tags: [claude_code]
