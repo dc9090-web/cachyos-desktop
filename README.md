@@ -1,12 +1,12 @@
 # 🖥️ CachyOS Desktop Playbook
 
-**One command takes a fresh CachyOS install to a finished desktop:** system upgraded, 61 packages installed, firewall up, game streaming ready, fonts, shell, terminal, browser, editor and Claude Code all configured.
+**One command takes a fresh CachyOS install to a finished desktop:** system upgraded, 60 packages installed, firewall up, game streaming ready, fonts, shell, terminal, browser, editor and Claude Code all configured.
 
 ![CachyOS](https://img.shields.io/badge/CachyOS-desktop-00aaff?logo=archlinux&logoColor=white)
 ![Ansible](https://img.shields.io/badge/Ansible-playbook-ee0000?logo=ansible&logoColor=white)
 ![ansible-lint](https://img.shields.io/badge/ansible--lint-production-brightgreen)
 ![Roles](https://img.shields.io/badge/roles-12-blueviolet)
-![Packages](https://img.shields.io/badge/packages-54_repo_+_7_AUR-orange)
+![Packages](https://img.shields.io/badge/packages-53_repo_+_7_AUR-orange)
 
 It is an [Ansible](https://docs.ansible.com/) playbook. Run it on the box itself or against it over SSH, and re-run it whenever you like: every role is idempotent, so a second run only changes what has drifted.
 
@@ -19,9 +19,9 @@ It is an [Ansible](https://docs.ansible.com/) playbook. Run it on the box itself
 | | Area | What you get |
 |---|---|---|
 | 🔄 | **System** | Mirrors ranked, keyrings refreshed, full `pacman -Syu`, and a reboot gate when the kernel changes |
-| 📦 | **Software** | 54 packages from the repos and 7 from the AUR, plus two extra pacman repos (Sublime Text, Yutani) |
+| 📦 | **Software** | 53 packages from the repos and 7 from the AUR, plus two extra pacman repos (Sublime Text, Yutani) |
 | 🛡️ | **Firewall** | UFW: deny all incoming, trust the Tailscale interface, allow game streaming from the LAN only |
-| 🎮 | **Game streaming** | Moonshine host running as a service, Moonlight client installed |
+| 🎮 | **Game streaming** | Moonshine host running as a service, ready for Moonlight clients on your other devices |
 | 🔤 | **Fonts** | 7 Nerd Font families, system-wide |
 | 🐚 | **Shell** | zsh as default shell, Oh My Zsh, syntax highlighting, Starship prompt |
 | ⌨️ | **Terminal** | Alacritty with the Dracula theme and JetBrainsMono Nerd Font |
@@ -86,7 +86,7 @@ ansible-playbook site.yml --ask-become-pass --check --diff
 
 ## 📦 What gets installed
 
-61 packages in all. **Source** says where each comes from: `repo` is the CachyOS and Arch repos, `AUR` is built with `paru`, and `sublime-text` and `yutani` are the two extra repos this playbook adds.
+60 packages in all. **Source** says where each comes from: `repo` is the CachyOS and Arch repos, `AUR` is built with `paru`, and `sublime-text` and `yutani` are the two extra repos this playbook adds.
 
 ### 🐚 Shell and terminal tools
 
@@ -155,7 +155,6 @@ ansible-playbook site.yml --ask-become-pass --check --diff
 | Package | What it is | Source |
 |---|---|---|
 | `steam` | Steam | repo (multilib) |
-| `moonlight-qt` | Game streaming **client** | repo |
 | `moonshine-bin` | Game streaming **host** for Moonlight clients; [set up as a service](#6--moonshine) | AUR |
 | `yutani` | Live thumbnails, hotkeys and a panel applet for EVE Online on COSMIC | yutani |
 

@@ -36,7 +36,6 @@ pacman_packages:
   - etcher-bin  # USB image flasher (balena-etcher, prebuilt); cachyos repo
   # Gaming
   - steam
-  - moonlight-qt  # game streaming client; the host side is moonshine-bin (AUR)
   # Desktop / app store
   - cosmic-store  # COSMIC desktop's software store (Flatpak/native frontend)
   # Containers
