@@ -16,6 +16,7 @@
   ansible.builtin.git:
     repo: "{{ zsh_syntax_highlighting_repo }}"
     dest: "{{ zsh_syntax_highlighting_dir }}"
+    version: master
     depth: 1
     update: true
   become: true

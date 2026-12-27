@@ -6,7 +6,7 @@
   become: true
   when: moonshine_enable_linger
 
-- name: Add {{ target_user }} to the input group
+- name: Add to the input group the user {{ target_user }}
   ansible.builtin.user:
     name: "{{ target_user }}"
     groups: input

@@ -1,5 +1,11 @@
 ---
 # UFW ships pre-installed on CachyOS — this role configures and enables it.
+# The package task is a no-op there and a safety net anywhere it was removed.
+- name: Ensure UFW is installed
+  community.general.pacman:
+    name: ufw
+    state: present
+  become: true
 
 - name: Set UFW default incoming policy
   community.general.ufw:
@@ -24,4 +30,13 @@
 - name: Enable UFW
   community.general.ufw:
     state: enabled
+  become: true
+
+# `ufw enable` only loads the rules now. On Arch they are reloaded at boot by
+# ufw.service, which must be enabled separately.
+- name: Enable ufw.service so the firewall comes up at boot
+  ansible.builtin.systemd:
+    name: ufw
+    enabled: true
+    state: started
   become: true

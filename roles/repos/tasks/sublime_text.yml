@@ -1,26 +1,30 @@
 ---
-- name: Sublime Text — download signing key
-  ansible.builtin.get_url:
-    url: "{{ sublime_text_key_url }}"
-    dest: /tmp/sublimehq-pub.gpg
-    mode: "0644"
-    force: false
-
 - name: Sublime Text — check if key is already trusted by pacman
-  ansible.builtin.command: pacman-key --list-keys {{ sublime_text_key_id }}
+  ansible.builtin.command: pacman-key --list-keys {{ sublime_text_key_fingerprint }}
   register: sublime_key_check
   changed_when: false
   failed_when: false
   become: true
 
+- name: Sublime Text — download signing key
+  ansible.builtin.get_url:
+    url: "{{ sublime_text_key_url }}"
+    dest: /tmp/sublimehq-pub.gpg
+    mode: "0644"
+  when: sublime_key_check.rc != 0
+
 - name: Sublime Text — add signing key to pacman keyring
   ansible.builtin.command: pacman-key --add /tmp/sublimehq-pub.gpg
   when: sublime_key_check.rc != 0
+  changed_when: true
   become: true
 
+# Signing by full fingerprint: only the expected key becomes trusted, whatever
+# the downloaded file contained.
 - name: Sublime Text — locally sign the key
-  ansible.builtin.command: pacman-key --lsign-key {{ sublime_text_key_id }}
+  ansible.builtin.command: pacman-key --lsign-key {{ sublime_text_key_fingerprint }}
   when: sublime_key_check.rc != 0
+  changed_when: true
   become: true
 
 - name: Sublime Text — clean up downloaded key

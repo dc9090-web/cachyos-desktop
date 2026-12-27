@@ -11,6 +11,7 @@
   ansible.builtin.git:
     repo: "{{ dracula_theme_repo }}"
     dest: "{{ dracula_theme_dir }}"
+    version: master
     depth: 1
     update: true
   become: true

@@ -1,6 +1,10 @@
 ---
 aur_helper: paru
 
+# Only packages that exist nowhere but the AUR belong here. Anything a
+# configured repo carries (CachyOS repackages a lot of popular AUR software)
+# goes in roles/packages_pacman instead — check with `pacman -Si <name>`.
+#
 # Each entry is a dict with:
 #   name:             AUR package name (required)
 #   noprovides:       pass --noprovides to paru (default: true — avoids interactive
@@ -10,22 +14,15 @@ aur_helper: paru
 #                     already-installed equivalent; also disables --noprovides)
 #   env:              dict of environment variables exported for the build
 #                     (optional — e.g. npm overrides needed by a PKGBUILD)
+#   skip:             true to leave the package out and print a reminder to
+#                     install it by hand (for builds that need interaction)
 aur_packages:
   - name: google-chrome
   - name: hexchat
-  - name: brave-bin
-  - name: librewolf-bin
-  - name: moonlight-qt
   - name: moonshine-bin                # game streaming host for Moonlight clients;
                                        # prebuilt, so no Rust toolchain needed.
                                        # Service + firewall live in roles/moonshine
   - name: postman-bin
   - name: gitkraken
-  - name: etcher-bin                   # prebuilt balena-etcher; the source package
-                                       # (balena-etcher) is unbuildable with npm >= 12
-                                       # (removed --arch flag) and drags in electron37
   - name: visual-studio-code-bin
-  - name: claude-desktop-bin           # prebuilt — avoids nodejs-lts-hydrogen build dep
   - name: 1password
-  - name: proton-vpn-gtk-app
-  - name: proton-mail-bin

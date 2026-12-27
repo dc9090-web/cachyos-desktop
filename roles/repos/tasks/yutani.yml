@@ -18,11 +18,13 @@
 - name: Yutani — add signing key to pacman keyring
   ansible.builtin.command: pacman-key --add /tmp/yutani-repo.asc
   when: yutani_key_check.rc != 0
+  changed_when: true
   become: true
 
 - name: Yutani — locally sign the key
   ansible.builtin.command: pacman-key --lsign-key {{ yutani_key_fingerprint }}
   when: yutani_key_check.rc != 0
+  changed_when: true
   become: true
 
 - name: Yutani — clean up downloaded key

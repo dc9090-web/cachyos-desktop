@@ -1,46 +1,59 @@
 ---
-# paru internally calls `sudo pacman` to install built packages. In a
-# non-interactive Ansible session the sudo timestamp can expire mid-run
-# (especially with many AUR packages). This drop-in grants passwordless
-# sudo for pacman only, scoped to the target user.
-- name: Allow passwordless sudo for pacman (required for paru in non-interactive sessions)
-  ansible.builtin.copy:
-    content: "{{ target_user }} ALL=(ALL) NOPASSWD: /usr/bin/pacman\n"
-    dest: /etc/sudoers.d/paru-pacman
-    mode: "0440"
-    validate: /usr/sbin/visudo -cf %s
-  become: true
-
 - name: Ensure paru is installed
   community.general.pacman:
     name: "{{ aur_helper }}"
     state: present
   become: true
 
-# Install one package at a time to avoid:
-# - nodejs-lts inner conflicts when packages need different LTS versions
-# - interactive provider prompts when multiple AUR variants satisfy a dep
-# --noprovides: use default provider without prompting (skipped when assume_installed is set)
-# --needed:     skip already-installed packages (idempotency)
-# --noconfirm:  no interactive prompts
-# Packages with skip: true are excluded — they require interactive conflict
-# resolution and must be installed manually (see the reminder task below).
-- name: Install AUR packages via {{ aur_helper }}
-  ansible.builtin.command:
-    cmd: >-
-      {{ aur_helper }} -S --needed --noconfirm
-      {% if (item.noprovides | default(true)) and (item.assume_installed is not defined) %}--noprovides{% endif %}
-      {% if item.assume_installed is defined %}--assume-installed {{ item.assume_installed }}{% endif %}
-      {{ item.name }}
-  become: true
-  become_user: "{{ target_user }}"
-  environment: "{{ item.env | default({}) }}"
-  loop: "{{ aur_packages }}"
-  loop_control:
-    label: "{{ item.name }}"
-  when: not (item.skip | default(false))
-  register: paru_result
-  changed_when: "'there is nothing to do' not in paru_result.stdout | lower"
+# paru internally calls `sudo pacman` to install built packages. In a
+# non-interactive Ansible session the sudo timestamp can expire mid-run, so
+# pacman is made passwordless for the target user — but only while paru
+# runs. Passwordless pacman is passwordless root (a package's install script
+# runs as root), so the rule is removed again in `always`, even when a build
+# fails. Neither task reports a change: the net effect on the box is none.
+- name: Install AUR packages
+  block:
+    - name: Allow passwordless sudo for pacman while paru runs
+      ansible.builtin.copy:
+        content: "{{ target_user }} ALL=(ALL) NOPASSWD: /usr/bin/pacman\n"
+        dest: /etc/sudoers.d/paru-pacman
+        mode: "0440"
+        validate: /usr/sbin/visudo -cf %s
+      become: true
+      changed_when: false
+
+    # Install one package at a time to avoid:
+    # - nodejs-lts inner conflicts when packages need different LTS versions
+    # - interactive provider prompts when multiple AUR variants satisfy a dep
+    # --noprovides: use default provider without prompting (skipped when assume_installed is set)
+    # --needed:     skip already-installed packages (idempotency)
+    # --noconfirm:  no interactive prompts
+    # Packages with skip: true are excluded — they require interactive conflict
+    # resolution and must be installed manually (see the reminder task below).
+    - name: Install AUR packages via {{ aur_helper }}
+      ansible.builtin.command:
+        cmd: >-
+          {{ aur_helper }} -S --needed --noconfirm
+          {% if (item.noprovides | default(true)) and (item.assume_installed is not defined) %}--noprovides{% endif %}
+          {% if item.assume_installed is defined %}--assume-installed {{ item.assume_installed }}{% endif %}
+          {{ item.name }}
+      become: true
+      become_user: "{{ target_user }}"
+      environment: "{{ item.env | default({}) }}"
+      loop: "{{ aur_packages }}"
+      loop_control:
+        label: "{{ item.name }}"
+      when: not (item.skip | default(false))
+      register: paru_result
+      changed_when: "'there is nothing to do' not in paru_result.stdout | lower"
+
+  always:
+    - name: Remove the temporary passwordless-pacman rule
+      ansible.builtin.file:
+        path: /etc/sudoers.d/paru-pacman
+        state: absent
+      become: true
+      changed_when: false
 
 - name: Remind user to manually install skipped AUR packages
   ansible.builtin.debug:

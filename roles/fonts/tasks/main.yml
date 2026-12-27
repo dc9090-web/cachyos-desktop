@@ -16,12 +16,28 @@
     label: "{{ item.name }}"
   become: true
 
+# Each family gets a .installed-<version> marker once extracted. Only the
+# families without one for the current version are downloaded, so a re-run
+# with nothing to do costs seven stat calls instead of seven large downloads.
+- name: Check which families are already installed at this version
+  ansible.builtin.stat:
+    path: "{{ nerd_fonts_install_dir }}/{{ item.name }}/.installed-{{ nerd_fonts_version }}"
+  loop: "{{ nerd_fonts }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: nerd_fonts_markers
+
+- name: Work out which families still need installing
+  ansible.builtin.set_fact:
+    nerd_fonts_missing: >-
+      {{ nerd_fonts_markers.results | rejectattr('stat.exists') | map(attribute='item') | list }}
+
 - name: Download Nerd Font zips
   ansible.builtin.get_url:
     url: "{{ nerd_fonts_release_url }}/{{ item.zip }}"
     dest: "/tmp/{{ item.zip }}"
     mode: "0644"
-  loop: "{{ nerd_fonts }}"
+  loop: "{{ nerd_fonts_missing }}"
   loop_control:
     label: "{{ item.name }}"
 
@@ -30,28 +46,26 @@
     src: "/tmp/{{ item.zip }}"
     dest: "{{ nerd_fonts_install_dir }}/{{ item.name }}"
     remote_src: true
-    creates: "{{ nerd_fonts_install_dir }}/{{ item.name }}/.installed-{{ nerd_fonts_version }}"
-  loop: "{{ nerd_fonts }}"
+  loop: "{{ nerd_fonts_missing }}"
   loop_control:
     label: "{{ item.name }}"
   become: true
   notify: Refresh font cache
 
-- name: Mark families as installed for this version (idempotency guard)
-  ansible.builtin.file:
-    path: "{{ nerd_fonts_install_dir }}/{{ item.name }}/.installed-{{ nerd_fonts_version }}"
-    state: touch
+- name: Mark families as installed for this version
+  ansible.builtin.copy:
+    content: ""
+    dest: "{{ nerd_fonts_install_dir }}/{{ item.name }}/.installed-{{ nerd_fonts_version }}"
     mode: "0644"
-  loop: "{{ nerd_fonts }}"
+  loop: "{{ nerd_fonts_missing }}"
   loop_control:
     label: "{{ item.name }}"
   become: true
-  changed_when: false
 
 - name: Clean up downloaded zips
   ansible.builtin.file:
     path: "/tmp/{{ item.zip }}"
     state: absent
-  loop: "{{ nerd_fonts }}"
+  loop: "{{ nerd_fonts_missing }}"
   loop_control:
     label: "{{ item.name }}"

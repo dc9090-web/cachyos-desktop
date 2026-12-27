@@ -4,19 +4,26 @@
     path: "{{ nvim_config_dir }}"
   register: nvim_dir_stat
 
+# Not `.git`: the role deletes the starter's .git after cloning, so on every
+# later run a .git test would mistake the LazyVim config for a foreign one,
+# move it aside and clone a fresh starter over the user's changes.
 - name: Detect whether the existing nvim config is already LazyVim
   ansible.builtin.stat:
-    path: "{{ nvim_config_dir }}/.git"
-  register: nvim_git_stat
-  when: nvim_dir_stat.stat.exists
+    path: "{{ lazyvim_marker }}"
+  register: nvim_lazyvim_stat
+
+- name: Decide what to do with ~/.config/nvim
+  ansible.builtin.set_fact:
+    nvim_needs_backup: >-
+      {{ nvim_dir_stat.stat.exists and not nvim_lazyvim_stat.stat.exists and (lazyvim_backup_existing | bool) }}
+    nvim_install_lazyvim: >-
+      {{ not nvim_lazyvim_stat.stat.exists and ((lazyvim_backup_existing | bool) or not nvim_dir_stat.stat.exists) }}
 
 - name: Back up existing non-LazyVim nvim config
   ansible.builtin.command:
     cmd: "mv {{ nvim_config_dir }} {{ nvim_config_dir }}.bak.{{ ansible_facts['date_time']['epoch'] }}"
-  when:
-    - nvim_dir_stat.stat.exists
-    - not (nvim_git_stat.stat.exists | default(false))
-    - lazyvim_backup_existing
+    removes: "{{ nvim_config_dir }}"
+  when: nvim_needs_backup | bool
   become: true
   become_user: "{{ target_user }}"
 
@@ -24,8 +31,9 @@
   ansible.builtin.git:
     repo: "{{ lazyvim_starter_repo }}"
     dest: "{{ nvim_config_dir }}"
+    version: "{{ lazyvim_starter_version }}"
     depth: 1
-    update: false
+  when: nvim_install_lazyvim | bool
   become: true
   become_user: "{{ target_user }}"
 
@@ -33,5 +41,16 @@
   ansible.builtin.file:
     path: "{{ nvim_config_dir }}/.git"
     state: absent
+  when: nvim_install_lazyvim | bool
   become: true
   become_user: "{{ target_user }}"
+
+- name: Note that an existing nvim config was left alone
+  ansible.builtin.debug:
+    msg: >-
+      {{ nvim_config_dir }} exists and is not LazyVim; lazyvim_backup_existing
+      is false, so it was left untouched and LazyVim was not installed.
+  when:
+    - nvim_dir_stat.stat.exists
+    - not nvim_lazyvim_stat.stat.exists
+    - not (lazyvim_backup_existing | bool)

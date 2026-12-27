@@ -16,11 +16,15 @@ pacman_packages:
   - curl
   - wget
   - speedtest-cli
+  - proton-vpn-gtk-app
   # Browsers
-  - firefox  # binary build from Mozilla, NOT the flatpak
+  - firefox    # binary build from Mozilla, NOT the flatpak
+  - librewolf  # privacy-focused Firefox fork
+  - brave-bin  # cachyos repo
   # Communication
   - discord
   - signal-desktop
+  - proton-mail-bin  # cachyos repo
   # Media
   - vlc
   - mpv
@@ -29,8 +33,10 @@ pacman_packages:
   - filezilla
   - remmina
   - okular
+  - etcher-bin  # USB image flasher (balena-etcher, prebuilt); cachyos repo
   # Gaming
   - steam
+  - moonlight-qt  # game streaming client; the host side is moonshine-bin (AUR)
   # Desktop / app store
   - cosmic-store  # COSMIC desktop's software store (Flatpak/native frontend)
   # Containers
@@ -44,8 +50,9 @@ pacman_packages:
   - alacritty
   - obsidian
   - sublime-text  # from the sublime-text repo (configured in roles/repos)
-  # AI coding
-  - claude-code   # Claude Code CLI, packaged in the cachyos repo
+  # AI
+  - claude-code     # Claude Code CLI; cachyos repo
+  - claude-desktop  # official Claude desktop app; cachyos repo
   # Yutani: terminal, WhatsApp client and COSMIC panel applets, all from
   # the yutani repo (configured in roles/repos). The applets still have to
   # be placed by hand: Settings → Desktop → Panel → Applets.

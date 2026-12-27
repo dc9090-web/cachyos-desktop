@@ -17,13 +17,28 @@
     upgrade: true
     update_cache: true
   become: true
-  register: pacman_upgrade
 
-- name: Note if a kernel package was updated (manual reboot recommended)
+# ansible_kernel was gathered before the upgrade, so it is still the running
+# kernel. Checking for its modules is more reliable than looking for linux*
+# in the upgraded packages: it also catches an upgrade done by hand before
+# the run, and doesn't trip on linux-firmware.
+- name: Check whether the running kernel still has its modules on disk
+  ansible.builtin.stat:
+    path: "/usr/lib/modules/{{ ansible_kernel }}"
+  register: os_update_kernel_modules
+
+- name: Explain that a reboot is needed
   ansible.builtin.debug:
     msg: >-
-      A kernel/critical package was updated. Reboot before relying on the
-      new kernel.
+      REBOOT REQUIRED — the running kernel ({{ ansible_kernel }}) has been
+      replaced on disk, so its modules can no longer be loaded.
+      {{ 'Stopping here: reboot, then run the playbook again to finish.'
+         if (os_update_stop_if_reboot_needed | bool) else
+         'Continuing anyway (os_update_stop_if_reboot_needed is false): services that need to load a kernel module may fail until the reboot.' }}
+  when: not os_update_kernel_modules.stat.exists
+
+- name: Stop the play until the box has been rebooted
+  ansible.builtin.meta: end_host
   when:
-    - pacman_upgrade.packages is defined
-    - pacman_upgrade.packages | select('search', '^linux') | list | length > 0
+    - not os_update_kernel_modules.stat.exists
+    - os_update_stop_if_reboot_needed | bool

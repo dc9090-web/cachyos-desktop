@@ -1,9 +1,9 @@
 # CachyOS Desktop Ansible Playbook
 
-Local-only Ansible playbook to provision a CachyOS desktop: third-party
-repos, packages, firewall, fonts, shell, terminal, browser policy, and
-editor. Targets `localhost` with `connection: local` — run it on the
-box, not against it.
+Ansible playbook to provision a CachyOS desktop: system upgrade,
+third-party repos, packages, firewall, game streaming host, fonts, shell,
+terminal, browser policy, and editor. Run it on the box itself (the
+default inventory targets `localhost`) or against it over SSH.
 
 ## Quick Start
 
@@ -26,6 +26,17 @@ ssh-copy-id daniel@<box-ip>
 ansible-playbook -i inventory_remote.yml site.yml --ask-become-pass
 ```
 
+SSH host keys are verified (the sudo password travels over this
+connection). `ssh-copy-id` records the box's key on first contact; after
+reinstalling the box, clear the old one with `ssh-keygen -R <box-ip>`.
+
+**First run on a fresh install — expect one reboot**
+
+The system upgrade almost always replaces the running kernel. When it
+does, the play stops right after `os_update` and asks for a reboot (see
+[`os_update`](#os_update)). Reboot, run the same command again, and it
+carries on through the rest.
+
 **Partial runs by tag**
 ```sh
 ansible-playbook site.yml --ask-become-pass --tags fonts,terminal
@@ -47,11 +58,13 @@ Tags available: `os_update`, `repos`, `packages` (covers pacman + aur),
 .
 ├── ansible.cfg
 ├── inventory.yml                # localhost, connection=local
-├── requirements.yml             # community.general, ansible.posix, kewlfft.aur
+├── inventory_remote.yml         # the box over SSH
+├── requirements.yml             # community.general
+├── .ansible-lint                # lint config (ansible-lint passes clean)
 ├── site.yml                     # entrypoint
 ├── arch-playbook.md             # this file
 └── roles/
-    ├── os_update/               # cachyos-rate-mirrors + keyring + pacman -Syu
+    ├── os_update/               # cachyos-rate-mirrors + keyring + pacman -Syu + reboot gate
     ├── repos/                   # sublime-text + yutani third-party repos
     ├── packages_pacman/         # pacman packages (official + 3rd-party repos)
     ├── ufw/                     # UFW policy (deny incoming, trust tailscale0)
@@ -78,10 +91,20 @@ fonts → shell → terminal → firefox → editor`.
 2. Updates `archlinux-keyring` and `cachyos-keyring` first (avoids
    signature failures on stale systems)
 3. Runs `pacman -Syu`
-4. Prints a reminder to reboot if a `linux*` package was upgraded
+4. Checks whether the running kernel's modules are still on disk
+   (`/usr/lib/modules/$(uname -r)`). pacman deletes them when it upgrades
+   the kernel, and until the box reboots nothing can load a module that
+   isn't loaded already: Docker and `tailscaled` may fail to start, UFW
+   saves multi-port rules without applying them, and Moonshine gets no
+   input devices. So if they are gone, the play **stops here** with a
+   `REBOOT REQUIRED` message. Reboot and re-run; the second run finds
+   nothing to upgrade and continues.
 
-Toggle mirror refresh via `os_update_refresh_mirrors` in
-[defaults/main.yml](roles/os_update/defaults/main.yml).
+Knobs in [defaults/main.yml](roles/os_update/defaults/main.yml):
+
+- `os_update_refresh_mirrors` — set `false` to skip the mirror ranking
+- `os_update_stop_if_reboot_needed` — set `false` to carry on with a stale
+  kernel anyway (the message is still printed)
 
 ### `repos`
 
@@ -91,7 +114,7 @@ Configures two third-party pacman repos:
 
 | Repo | Source | Signing |
 |---|---|---|
-| Sublime Text | `https://download.sublimetext.com/arch/stable/x86_64` | GPG key `8A8F901A`, fetched from `download.sublimetext.com` |
+| Sublime Text | `https://download.sublimetext.com/arch/stable/x86_64` | GPG key `1EDDE2CDFC025D17F6DA9EC0ADAE6AD28A8F901A`, fetched from `download.sublimetext.com` and trusted by full fingerprint |
 | Yutani | `https://github.com/dc9090-web/yutani-repo/releases/download/$arch` | `SigLevel = Required`; GPG key `0839A301A0D74BF69A1CF2F6513E4FFAAE611ADF`, fetched from the [yutani-repo](https://github.com/dc9090-web/yutani-repo) GitHub repository |
 
 Both tasks ([sublime_text.yml](roles/repos/tasks/sublime_text.yml),
@@ -115,21 +138,29 @@ for Sunshine. Sunshine has been replaced by Moonshine (see
 — installs the list in [defaults/main.yml](roles/packages_pacman/defaults/main.yml):
 
 - **Shells / TUI:** `zsh`, `starship` *(prompt — replaces CachyOS's default p10k)*, `htop`, `btop`, `nvtop`, `nload`, `dysk`, `tmux`, `fastfetch`
-- **Networking:** `tailscale`, `openssh`, `curl`, `wget`, `speedtest-cli`
-- **Browsers:** `firefox` *(Mozilla binary from `extra`, not the flatpak)*
-- **Communication:** `discord`, `signal-desktop`
+- **Networking:** `tailscale`, `openssh`, `curl`, `wget`, `speedtest-cli`, `proton-vpn-gtk-app`
+- **Browsers:** `firefox` *(Mozilla binary, not the flatpak)*, `librewolf` *(privacy-focused Firefox fork)*, `brave-bin`
+- **Communication:** `discord`, `signal-desktop`, `proton-mail-bin`
 - **Media:** `vlc`, `mpv`, `gimp`
-- **Files / remote:** `filezilla`, `remmina`, `okular`
-- **Gaming:** `steam` (multilib is on by default in CachyOS)
+- **Files / remote:** `filezilla`, `remmina`, `okular`, `etcher-bin` *(USB image flasher)*
+- **Gaming:** `steam` (multilib is on by default in CachyOS), `moonlight-qt` *(streaming client; the host side is [`moonshine`](#moonshine))*
 - **App store:** `cosmic-store` (COSMIC desktop's software store)
 - **Containers:** `docker`, `docker-buildx`, `docker-compose`, `ctop`
 - **Editors / terminal:** `nano`, `neovim`, `alacritty`, `obsidian`,
   `sublime-text` *(from the third-party repo configured in `repos`)*
-- **AI coding:** `claude-code` *(Claude Code CLI, from the `cachyos` repo)*
+- **AI:** `claude-code` *(Claude Code CLI)*, `claude-desktop` *(official desktop app)* — both from the `cachyos` repo
 - **Yutani** *(all from the `yutani` repo configured in `repos`)*: `yutani`,
   `whatsapp-cosmic-git`, and the COSMIC panel applets `yutani-sysmon`,
   `yutani-net-traffic`, `yutani-ai-usage`, `yutani-weather`, `yutani-vpn`
 - **LazyVim deps:** `git`, `ripgrep`, `fd`, `lazygit`, `unzip`
+
+> **Repo first, AUR second.** CachyOS repackages a lot of popular AUR
+> software (`brave-bin`, `etcher-bin`, `proton-mail-bin`, `claude-desktop`,
+> …), and `librewolf`, `moonlight-qt` and `proton-vpn-gtk-app` are in the
+> official repos. Anything `pacman -Si <name>` can find belongs in this
+> list, not in `aur_packages`: it installs faster, needs no build, and
+> doesn't break when the AUR package is deleted — which is what happened
+> to `librewolf-bin` and `claude-desktop-bin`.
 
 Packages in `pacman_packages_absent` are removed first if present —
 currently just `sunshine`, so boxes provisioned before the switch to
@@ -164,8 +195,9 @@ the warning below.
 
 [roles/ufw/tasks/main.yml](roles/ufw/tasks/main.yml)
 
-Configures and enables UFW, which ships pre-installed on CachyOS — no
-package install needed.
+Configures and enables UFW. It ships pre-installed on CachyOS; the role
+still makes sure the package is present and that `ufw.service` is enabled,
+since on Arch `ufw enable` alone doesn't bring the firewall back at boot.
 
 - **Default incoming → `deny`** — all unsolicited inbound traffic
   blocked on Ethernet and Wi-Fi. Outgoing and established/related
@@ -181,6 +213,11 @@ package install needed.
 - LAN/Wi-Fi: all other incoming blocked, outgoing fine
 - Loopback: unaffected (UFW special-cases it)
 
+> **Docker bypasses UFW.** Docker writes its own iptables rules, so a
+> container port published with `-p 8080:80` is reachable from the LAN
+> whatever UFW says. Publish to loopback (`-p 127.0.0.1:8080:80`) for
+> anything that shouldn't be exposed.
+
 Tweak in [defaults/main.yml](roles/ufw/defaults/main.yml):
 
 - `ufw_default_incoming` — change to `reject` to send ICMP unreachable
@@ -195,25 +232,26 @@ via paru:
 
 - `google-chrome`
 - `hexchat` *(moved from pacman — dropped from official Arch repos)*
-- `brave-bin`
-- `librewolf-bin` *(privacy-focused Firefox fork; `-bin` avoids compiling from Firefox source)*
-- `moonlight-qt`
 - `moonshine-bin` *(streaming host for Moonlight clients, replaces Sunshine; prebuilt, so no Rust toolchain — configured by the [`moonshine`](#moonshine) role)*
 - `postman-bin`
 - `gitkraken`
-- `balena-etcher` *(USB image flasher)*
 - `visual-studio-code-bin` *(Microsoft's official build — full Marketplace; swap for `code` in `extra` for the FOSS alternative)*
-- `claude-desktop-bin`
 - `1password` *(AUR is the official path per 1Password's docs)*
-- `proton-vpn-gtk-app`
-- `proton-mail-bin`
 
-Uses `kewlfft.aur.aur` and runs as `target_user` (paru refuses root, by
-design).
+Only packages that exist nowhere but the AUR are listed here — see the
+note under [`packages_pacman`](#packages_pacman).
 
-> **`claude-desktop` variants in AUR:** `claude-desktop` (default),
-> `claude-desktop-bin`, `claude-desktop-native`, `claude-desktop-appimage`.
-> Swap by editing `aur_packages`.
+Runs `paru -S --needed --noconfirm` once per package as `target_user`
+(paru refuses root, by design). An entry can set `skip: true` to be left
+out with a reminder to install it by hand.
+
+> **Passwordless pacman, only while paru runs.** paru calls `sudo pacman`
+> to install what it builds, and a sudo timestamp can expire mid-run, so
+> the role drops `/etc/sudoers.d/paru-pacman` (NOPASSWD for
+> `/usr/bin/pacman`) before the builds and **removes it afterwards**, even
+> if a build fails. It must not stay: passwordless pacman is passwordless
+> root, because a package's install script runs as root. Earlier versions
+> of this playbook left the file in place — the next run cleans it up.
 
 ### `moonshine`
 
@@ -283,16 +321,18 @@ and *Shut down* buttons), udev rules for its virtual input devices, and a
 
 [roles/fonts/tasks/main.yml](roles/fonts/tasks/main.yml) — installs Nerd
 Fonts to `/usr/local/share/fonts/NerdFonts/<Family>/` from the
-[v3.4.0 release](https://github.com/ryanoasis/nerd-fonts/releases/tag/v3.4.0).
+[v3.5.1 release](https://github.com/ryanoasis/nerd-fonts/releases/tag/v3.5.1).
 
 Families installed:
 JetBrainsMono, IosevkaTermSlab, Hack, FiraCode, SourceCodePro, Meslo,
 RobotoMono.
 
-**Idempotency:** writes a `.installed-<version>` marker per family. To
-upgrade, bump `nerd_fonts_version` in
-[defaults/main.yml](roles/fonts/defaults/main.yml) — the marker mismatch
-triggers re-extraction and the `Refresh font cache` handler runs `fc-cache -fv`.
+**Idempotency:** writes a `.installed-<version>` marker per family, and
+only downloads the families that don't have one for the current version —
+a re-run with nothing to do downloads nothing. To upgrade, bump
+`nerd_fonts_version` in [defaults/main.yml](roles/fonts/defaults/main.yml):
+the missing marker triggers a fresh download and extraction, and the
+`Refresh font cache` handler runs `fc-cache -f`.
 
 ### `shell`
 
@@ -352,11 +392,15 @@ Add more themes/extensions by appending AMO `latest.xpi` URLs to
 
 [roles/editor/tasks/main.yml](roles/editor/tasks/main.yml)
 
-1. Backs up any existing `~/.config/nvim` (timestamped `.bak.<epoch>`
-   suffix) — only if it isn't already a git checkout
-2. Clones the [LazyVim starter](https://github.com/LazyVim/starter)
+1. If `~/.config/nvim` is already a LazyVim config (it has
+   `lua/config/lazy.lua`), does nothing at all — your changes are never
+   touched by a re-run
+2. Otherwise backs up any existing `~/.config/nvim` (timestamped
+   `.bak.<epoch>` suffix). With `lazyvim_backup_existing: false` a
+   foreign config is left alone instead and LazyVim isn't installed
+3. Clones the [LazyVim starter](https://github.com/LazyVim/starter)
    into `~/.config/nvim`
-3. Removes the starter's `.git` so you can put your own VCS on it
+4. Removes the starter's `.git` so you can put your own VCS on it
 
 LazyVim does its plugin sync the first time you launch `nvim` —
 intentional, not Ansible's job.
@@ -367,6 +411,7 @@ Each role exposes its knobs through `defaults/main.yml`:
 
 - Add/remove pacman packages → [packages_pacman/defaults/main.yml](roles/packages_pacman/defaults/main.yml)
 - Add/remove AUR packages → [packages_aur/defaults/main.yml](roles/packages_aur/defaults/main.yml)
+- Reboot gate, mirror refresh → [os_update/defaults/main.yml](roles/os_update/defaults/main.yml)
 - UFW policy → [ufw/defaults/main.yml](roles/ufw/defaults/main.yml)
 - Moonshine service, firewall networks and ports → [moonshine/defaults/main.yml](roles/moonshine/defaults/main.yml)
 - Bump Nerd Fonts version → [fonts/defaults/main.yml](roles/fonts/defaults/main.yml)
@@ -383,9 +428,15 @@ Each role exposes its knobs through `defaults/main.yml`:
 
 ## Notes
 
-- CachyOS ships with `paru`, Chaotic-AUR, and `multilib` enabled by
-  default — the playbook assumes those.
+- CachyOS ships with `paru` and has `multilib` enabled by default — the
+  playbook assumes the CachyOS repos and `multilib` (it installs `paru`
+  itself if missing).
 - The play uses `--ask-become-pass`; passwordless sudo would let you
   drop the flag.
 - All roles are idempotent — re-running is the supported way to keep
-  the system in sync with the playbook.
+  the system in sync with the playbook. Two tasks always report
+  `changed` by design: the mirror refresh and, when it has work to do,
+  `pacman -Syu`.
+- `ansible-lint` passes clean at the `production` profile; the only
+  skipped rule is the `<role>_` variable-prefix convention (see
+  [.ansible-lint](.ansible-lint)).

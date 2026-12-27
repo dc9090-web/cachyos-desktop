@@ -1,0 +1,6 @@
+---
+# Role variables keep their short, descriptive names (nerd_fonts_version,
+# aur_packages, ...) rather than a <role>_ prefix: renaming them would break
+# existing overrides for no functional gain.
+skip_list:
+  - var-naming[no-role-prefix]

@@ -7,3 +7,11 @@ os_update_refresh_mirrors: true
 os_update_keyrings:
   - archlinux-keyring
   - cachyos-keyring
+
+# pacman deletes the running kernel's modules when it upgrades the kernel.
+# Until the box reboots nothing can load a module that isn't loaded yet:
+# Docker and tailscaled may fail to start, UFW saves multi-port rules
+# without applying them, and Moonshine gets no input devices. So when that
+# happens the play stops after the upgrade and asks for a reboot; re-run it
+# afterwards and it carries on. Set to false to continue regardless.
+os_update_stop_if_reboot_needed: true

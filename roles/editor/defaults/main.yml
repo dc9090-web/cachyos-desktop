@@ -1,7 +1,14 @@
 ---
 lazyvim_starter_repo: https://github.com/LazyVim/starter.git
+lazyvim_starter_version: main
 nvim_config_dir: "{{ target_home }}/.config/nvim"
 
-# If true, back up an existing ~/.config/nvim before laying down LazyVim.
-# We never overwrite an existing config silently.
+# A file every LazyVim config has. Its presence means LazyVim is already
+# set up and the role leaves ~/.config/nvim completely alone.
+lazyvim_marker: "{{ nvim_config_dir }}/lua/config/lazy.lua"
+
+# If true, an existing ~/.config/nvim that isn't LazyVim is moved aside
+# (timestamped .bak suffix) before LazyVim is laid down. If false, such a
+# config is left untouched and LazyVim is not installed. Either way an
+# existing config is never overwritten silently.
 lazyvim_backup_existing: true

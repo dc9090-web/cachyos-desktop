@@ -1,5 +1,5 @@
 ---
-nerd_fonts_version: v3.4.0
+nerd_fonts_version: v3.5.1
 nerd_fonts_release_url: "https://github.com/ryanoasis/nerd-fonts/releases/download/{{ nerd_fonts_version }}"
 nerd_fonts_install_dir: /usr/local/share/fonts/NerdFonts
 
