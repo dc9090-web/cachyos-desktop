@@ -49,6 +49,8 @@ pacman_packages:
   - alacritty
   - obsidian
   - sublime-text  # from the sublime-text repo (configured in roles/repos)
+  # Development
+  - github-cli    # `gh`: GitHub from the terminal
   # AI
   - claude-code     # Claude Code CLI; cachyos repo
   - claude-desktop  # official Claude desktop app; cachyos repo
