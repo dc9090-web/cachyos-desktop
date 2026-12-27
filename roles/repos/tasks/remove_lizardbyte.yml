@@ -1,0 +1,11 @@
+---
+# Sunshine was replaced by Moonshine (AUR), so the LizardByte repo that
+# existed only to ship Sunshine is no longer configured. This removes the
+# block from machines provisioned by an earlier version of the playbook;
+# it is a no-op everywhere else.
+- name: LizardByte — remove repo block from pacman.conf
+  ansible.builtin.blockinfile:
+    path: "{{ pacman_conf_path }}"
+    marker: "# {mark} ANSIBLE MANAGED: lizardbyte"
+    state: absent
+  become: true

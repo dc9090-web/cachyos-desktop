@@ -44,8 +44,18 @@ pacman_packages:
   - alacritty
   - obsidian
   - sublime-text  # from the sublime-text repo (configured in roles/repos)
-  # Game streaming host (pairs with moonlight-qt from AUR)
-  - sunshine      # from the lizardbyte repo (configured in roles/repos)
+  # AI coding
+  - claude-code   # Claude Code CLI, packaged in the cachyos repo
+  # Yutani: terminal, WhatsApp client and COSMIC panel applets, all from
+  # the yutani repo (configured in roles/repos). The applets still have to
+  # be placed by hand: Settings → Desktop → Panel → Applets.
+  - yutani
+  - whatsapp-cosmic-git
+  - yutani-sysmon
+  - yutani-net-traffic
+  - yutani-ai-usage
+  - yutani-weather
+  - yutani-vpn
   # LazyVim recommended deps (used by the editor role too — installing
   # here keeps them under pacman's control)
   - git
@@ -53,6 +63,11 @@ pacman_packages:
   - fd
   - lazygit
   - unzip
+
+# Packages removed if present — retired from the playbook, so machines
+# provisioned by an earlier version converge too.
+pacman_packages_absent:
+  - sunshine  # replaced by moonshine-bin (AUR) + roles/moonshine
 
 # Whether to enable the tailscaled service after install.
 enable_tailscaled: true

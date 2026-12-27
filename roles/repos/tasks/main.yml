@@ -2,8 +2,11 @@
 - name: Configure Sublime Text repo
   ansible.builtin.import_tasks: sublime_text.yml
 
-- name: Configure LizardByte repo
-  ansible.builtin.import_tasks: lizardbyte.yml
+- name: Configure Yutani repo
+  ansible.builtin.import_tasks: yutani.yml
+
+- name: Remove the retired LizardByte repo
+  ansible.builtin.import_tasks: remove_lizardbyte.yml
 
 - name: Refresh pacman package database
   community.general.pacman:

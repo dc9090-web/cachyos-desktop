@@ -38,7 +38,8 @@ ansible-playbook site.yml --ask-become-pass --check --diff
 ```
 
 Tags available: `os_update`, `repos`, `packages` (covers pacman + aur),
-`pacman`, `ufw`, `aur`, `fonts`, `shell`, `terminal`, `firefox`, `editor`.
+`pacman`, `ufw`, `aur`, `moonshine`, `fonts`, `shell`, `terminal`,
+`firefox`, `editor`.
 
 ## Layout
 
@@ -51,10 +52,11 @@ Tags available: `os_update`, `repos`, `packages` (covers pacman + aur),
 ├── arch-playbook.md             # this file
 └── roles/
     ├── os_update/               # cachyos-rate-mirrors + keyring + pacman -Syu
-    ├── repos/                   # sublime-text + lizardbyte third-party repos
+    ├── repos/                   # sublime-text + yutani third-party repos
     ├── packages_pacman/         # pacman packages (official + 3rd-party repos)
     ├── ufw/                     # UFW policy (deny incoming, trust tailscale0)
     ├── packages_aur/            # AUR packages via paru
+    ├── moonshine/               # Moonshine streaming host: service + LAN firewall rules
     ├── fonts/                   # Nerd Fonts (manual zip extraction)
     ├── shell/                   # zsh + Oh My Zsh + zsh-syntax-highlighting
     ├── terminal/                # alacritty + Dracula theme
@@ -63,8 +65,8 @@ Tags available: `os_update`, `repos`, `packages` (covers pacman + aur),
 ```
 
 Execution order in [site.yml](site.yml):
-`os_update → repos → packages_pacman → ufw → packages_aur → fonts →
-shell → terminal → firefox → editor`.
+`os_update → repos → packages_pacman → ufw → packages_aur → moonshine →
+fonts → shell → terminal → firefox → editor`.
 
 ## Roles
 
@@ -85,23 +87,27 @@ Toggle mirror refresh via `os_update_refresh_mirrors` in
 
 [roles/repos/tasks/main.yml](roles/repos/tasks/main.yml)
 
-Configures the only two third-party pacman repos that have direct
-upstream support for Arch:
+Configures two third-party pacman repos:
 
 | Repo | Source | Signing |
 |---|---|---|
 | Sublime Text | `https://download.sublimetext.com/arch/stable/x86_64` | GPG key `8A8F901A`, fetched from `download.sublimetext.com` |
-| LizardByte (Sunshine) | `https://github.com/LizardByte/pacman-repo/releases/latest/download` | `SigLevel = Optional` (releases signed via GitHub) |
+| Yutani | `https://github.com/dc9090-web/yutani-repo/releases/download/$arch` | `SigLevel = Required`; GPG key `0839A301A0D74BF69A1CF2F6513E4FFAAE611ADF`, fetched from the [yutani-repo](https://github.com/dc9090-web/yutani-repo) GitHub repository |
 
-The Sublime Text task ([sublime_text.yml](roles/repos/tasks/sublime_text.yml))
-imports and locally-signs the GPG key only if it isn't already trusted —
-safe to re-run.
+Both tasks ([sublime_text.yml](roles/repos/tasks/sublime_text.yml),
+[yutani.yml](roles/repos/tasks/yutani.yml)) import and locally-sign the
+GPG key only if it isn't already trusted — safe to re-run.
 
-LizardByte ([lizardbyte.yml](roles/repos/tasks/lizardbyte.yml)) just adds
-the repo block; no key import needed.
+Sublime Text is appended to `/etc/pacman.conf` via `blockinfile` with
+ANSIBLE-MANAGED markers. Yutani uses `ini_file` on the `[yutani]` section
+instead, so a box where the repo was already added with its own
+`setup.sh` (which writes no markers) doesn't end up with the section
+twice. Either way the role is idempotent.
 
-Both repos are appended to `/etc/pacman.conf` via `blockinfile` with
-ANSIBLE-MANAGED markers, so the role is idempotent.
+[remove_lizardbyte.yml](roles/repos/tasks/remove_lizardbyte.yml) removes
+the LizardByte repo block that earlier versions of this playbook added
+for Sunshine. Sunshine has been replaced by Moonshine (see
+[`moonshine`](#moonshine)); the task is a no-op on a fresh box.
 
 ### `packages_pacman`
 
@@ -117,9 +123,25 @@ ANSIBLE-MANAGED markers, so the role is idempotent.
 - **Gaming:** `steam` (multilib is on by default in CachyOS)
 - **App store:** `cosmic-store` (COSMIC desktop's software store)
 - **Containers:** `docker`, `docker-buildx`, `docker-compose`, `ctop`
-- **Editors / terminal:** `nano`, `neovim`, `alacritty`, `obsidian`, `sublime-text`,
-  `sunshine` *(last two come from third-party repos configured in `repos`)*
+- **Editors / terminal:** `nano`, `neovim`, `alacritty`, `obsidian`,
+  `sublime-text` *(from the third-party repo configured in `repos`)*
+- **AI coding:** `claude-code` *(Claude Code CLI, from the `cachyos` repo)*
+- **Yutani** *(all from the `yutani` repo configured in `repos`)*: `yutani`,
+  `whatsapp-cosmic-git`, and the COSMIC panel applets `yutani-sysmon`,
+  `yutani-net-traffic`, `yutani-ai-usage`, `yutani-weather`, `yutani-vpn`
 - **LazyVim deps:** `git`, `ripgrep`, `fd`, `lazygit`, `unzip`
+
+Packages in `pacman_packages_absent` are removed first if present —
+currently just `sunshine`, so boxes provisioned before the switch to
+Moonshine converge. The removal is deliberately not recursive: on a box
+that had Sunshine, `pacman -Rs` would also take `libayatana-appindicator`,
+which `claude-desktop` uses for its tray icon.
+
+> **Yutani applets need two manual steps.** Installing only makes them
+> available: add them in *Settings → Desktop → Panel → Applets* (search
+> for *Yutani*). Weather needs your own OpenWeather API key and AI Usage a
+> Claude sign-in, both entered in the applet's settings and kept in the
+> system keyring — neither is something the playbook should hold.
 
 Also enables `tailscaled` (toggle with `enable_tailscaled`), `sshd`
 (toggle with `enable_sshd`), and `docker` (toggle with `enable_docker`).
@@ -149,13 +171,14 @@ package install needed.
   blocked on Ethernet and Wi-Fi. Outgoing and established/related
   unaffected.
 - **`tailscale0` → allow in** — all traffic in on the Tailscale
-  interface is permitted, so SSH, Sunshine, etc. are reachable from
+  interface is permitted, so SSH, Moonshine, etc. are reachable from
   your tailnet.
 
 **Net effect**
 - SSH reachable only over Tailscale
-- Sunshine reachable only over Tailscale
-- LAN/Wi-Fi: incoming blocked, outgoing fine
+- Moonshine reachable over Tailscale, and from the LAN on its own ports
+  only (rules added by the [`moonshine`](#moonshine) role)
+- LAN/Wi-Fi: all other incoming blocked, outgoing fine
 - Loopback: unaffected (UFW special-cases it)
 
 Tweak in [defaults/main.yml](roles/ufw/defaults/main.yml):
@@ -175,6 +198,7 @@ via paru:
 - `brave-bin`
 - `librewolf-bin` *(privacy-focused Firefox fork; `-bin` avoids compiling from Firefox source)*
 - `moonlight-qt`
+- `moonshine-bin` *(streaming host for Moonlight clients, replaces Sunshine; prebuilt, so no Rust toolchain — configured by the [`moonshine`](#moonshine) role)*
 - `postman-bin`
 - `gitkraken`
 - `balena-etcher` *(USB image flasher)*
@@ -190,6 +214,70 @@ design).
 > **`claude-desktop` variants in AUR:** `claude-desktop` (default),
 > `claude-desktop-bin`, `claude-desktop-native`, `claude-desktop-appimage`.
 > Swap by editing `aur_packages`.
+
+### `moonshine`
+
+[roles/moonshine/tasks/main.yml](roles/moonshine/tasks/main.yml)
+
+Sets up [Moonshine](https://github.com/hgaiser/moonshine), the streaming
+host that `moonlight-qt` (or any Moonlight client) connects to. The
+`moonshine-bin` package itself comes from `packages_aur`; this role does
+the *Enable the service* and *Open the firewall* steps from Moonshine's
+README:
+
+1. Enables lingering for the target user (`loginctl enable-linger`), so
+   Moonshine can run applications while nobody is logged in.
+2. Adds the target user to the `input` group (`usermod -aG input`), so
+   streamed games can read Moonshine's virtual gamepads when streaming
+   headless. Takes effect at the next login.
+3. Enables and starts `moonshine@<target_user>.service`. The first start
+   writes a default `~/.config/moonshine/config.toml` and the pairing
+   certificates.
+4. Adds two UFW rules, commented `Moonshine`, that allow its ports from
+   the local network only:
+
+   | Protocol | Ports | Use |
+   |---|---|---|
+   | TCP | 47984, 47989, 48010 | pairing, application list, start of stream |
+   | UDP | 47998, 47999, 48000, 48001 | video, control/input, audio, microphone |
+   | UDP | 5353 | automatic discovery |
+
+   The control panel (47990) is not opened — Moonshine serves it on
+   loopback only: `https://127.0.0.1:47990`.
+5. Prints a reboot reminder if the running kernel's modules are no longer
+   on disk (see below).
+
+Knobs in [defaults/main.yml](roles/moonshine/defaults/main.yml):
+
+- `moonshine_enable_service` — set `false` to install without starting it
+- `moonshine_open_firewall` — set `false` to stay Tailscale-only
+- `moonshine_allowed_cidrs` — networks allowed in. Defaults to the network
+  of the default route (e.g. `192.168.18.0/24`); set it explicitly if the
+  default route isn't your LAN, for instance while a full-tunnel VPN is up
+- `moonshine_enable_linger` — set `false` if you only stream while
+  logged in
+- `moonshine_add_input_group` — set `false` if you only stream with an
+  active desktop session. Members of `input` can read every input device,
+  keyboards included, so this is a small trade of isolation for headless
+  gamepad support
+
+> **Never open these ports to the internet** or forward them on the
+> router. To stream from outside the house, use Tailscale — `tailscale0`
+> is already trusted by the `ufw` role.
+
+> **Reboot after a kernel upgrade.** Moonshine needs the `uinput`, `uhid`
+> and `cuse` kernel modules for its virtual keyboard, mouse and gamepads,
+> and its multi-port UFW rules need `xt_multiport`. If `os_update` just
+> upgraded the kernel, none of those can be loaded until the box reboots:
+> the service starts and clients can pair, but their input goes nowhere,
+> and UFW saves the rules without applying them. Everything comes up on
+> its own after the reboot.
+
+The package also ships, without any action from this role: a `moonshine`
+system group, polkit rules letting members of that group inhibit sleep
+and suspend/reboot/power off the box (for a paired client's *Sleep PC*
+and *Shut down* buttons), udev rules for its virtual input devices, and a
+`modules-load.d` drop-in.
 
 ### `fonts`
 
@@ -280,6 +368,7 @@ Each role exposes its knobs through `defaults/main.yml`:
 - Add/remove pacman packages → [packages_pacman/defaults/main.yml](roles/packages_pacman/defaults/main.yml)
 - Add/remove AUR packages → [packages_aur/defaults/main.yml](roles/packages_aur/defaults/main.yml)
 - UFW policy → [ufw/defaults/main.yml](roles/ufw/defaults/main.yml)
+- Moonshine service, firewall networks and ports → [moonshine/defaults/main.yml](roles/moonshine/defaults/main.yml)
 - Bump Nerd Fonts version → [fonts/defaults/main.yml](roles/fonts/defaults/main.yml)
 - Change OMZ plugins → [shell/defaults/main.yml](roles/shell/defaults/main.yml)
 - Change Alacritty font → [terminal/defaults/main.yml](roles/terminal/defaults/main.yml)

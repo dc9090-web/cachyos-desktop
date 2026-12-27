@@ -1,4 +1,14 @@
 ---
+# Plain removal on purpose, not recursive (-Rs): on a machine that had
+# Sunshine, -Rs also takes libayatana-appindicator, which claude-desktop
+# uses for its tray icon.
+- name: Remove retired pacman packages
+  community.general.pacman:
+    name: "{{ pacman_packages_absent }}"
+    state: absent
+  become: true
+  when: pacman_packages_absent | length > 0
+
 - name: Install pacman packages
   community.general.pacman:
     name: "{{ pacman_packages }}"

@@ -5,10 +5,13 @@ sublime_text_key_id: 8A8F901A
 sublime_text_repo_name: sublime-text
 sublime_text_repo_server: https://download.sublimetext.com/arch/stable/x86_64
 
-# LizardByte official Arch repo (Sunshine)
-# Releases are signed via GitHub; SigLevel = Optional matches upstream guidance.
-lizardbyte_repo_name: lizardbyte
-lizardbyte_repo_server: https://github.com/LizardByte/pacman-repo/releases/latest/download
-lizardbyte_siglevel: Optional
+# Yutani repo (https://github.com/dc9090-web/yutani-repo): the Yutani
+# terminal, its COSMIC applets and whatsapp-cosmic. Packages and database
+# are signed with the repo key, so signatures are required.
+yutani_key_url: https://raw.githubusercontent.com/dc9090-web/yutani-repo/main/yutani-repo.asc
+yutani_key_fingerprint: 0839A301A0D74BF69A1CF2F6513E4FFAAE611ADF
+yutani_repo_name: yutani
+yutani_repo_server: https://github.com/dc9090-web/yutani-repo/releases/download/$arch
+yutani_siglevel: Required
 
 pacman_conf_path: /etc/pacman.conf

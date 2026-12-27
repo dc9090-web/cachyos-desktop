@@ -16,6 +16,9 @@ aur_packages:
   - name: brave-bin
   - name: librewolf-bin
   - name: moonlight-qt
+  - name: moonshine-bin                # game streaming host for Moonlight clients;
+                                       # prebuilt, so no Rust toolchain needed.
+                                       # Service + firewall live in roles/moonshine
   - name: postman-bin
   - name: gitkraken
   - name: etcher-bin                   # prebuilt balena-etcher; the source package

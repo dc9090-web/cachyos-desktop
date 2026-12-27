@@ -23,6 +23,8 @@
       tags: [ufw]
     - role: packages_aur
       tags: [packages, aur]
+    - role: moonshine
+      tags: [moonshine]
     - role: fonts
       tags: [fonts]
     - role: shell

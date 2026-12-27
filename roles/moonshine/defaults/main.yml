@@ -1,0 +1,37 @@
+---
+# Moonshine (https://github.com/hgaiser/moonshine) — streaming host for
+# Moonlight clients. The package itself (moonshine-bin) is installed by
+# roles/packages_aur; this role does the "Enable the service" and "Open the
+# firewall" steps from Moonshine's README.
+
+# Enable and start moonshine@<target_user>.service.
+moonshine_enable_service: true
+
+# `loginctl enable-linger <target_user>` — lets Moonshine run applications
+# while the user is logged out. Set false if you only ever stream while
+# logged in to the desktop.
+moonshine_enable_linger: true
+
+# `usermod -aG input <target_user>` — lets streamed games read Moonshine's
+# virtual gamepads when streaming headless (no active desktop session).
+# Takes effect at the user's next login. Note that `input` group members
+# can read every input device, keyboards included; set false if you only
+# stream with an active desktop session, where uaccess ACLs already cover it.
+moonshine_add_input_group: true
+
+# Open Moonshine's ports in UFW for the networks below. Clients on the
+# tailnet need none of this: roles/ufw already trusts tailscale0.
+moonshine_open_firewall: true
+
+# Networks allowed to reach Moonshine. Defaults to the network of the
+# default route (the LAN), e.g. 192.168.18.0/24. Never open these ports to
+# the internet — override with explicit CIDRs if the default route is not
+# your LAN (for instance while a full-tunnel VPN is up).
+moonshine_allowed_cidrs:
+  - "{{ ansible_default_ipv4.network }}/{{ ansible_default_ipv4.prefix }}"
+
+# TCP: 47984 + 47989 pairing and application list, 48010 start of stream.
+moonshine_tcp_ports: "47984,47989,48010"
+# UDP: 5353 discovery, 47998 video, 47999 control/input, 48000 audio,
+# 48001 microphone.
+moonshine_udp_ports: "5353,47998,47999,48000,48001"
