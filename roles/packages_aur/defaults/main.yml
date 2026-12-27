@@ -14,7 +14,6 @@ aur_packages:
   - name: google-chrome
   - name: hexchat
   - name: brave-bin
-  - name: librewolf-bin
   - name: moonlight-qt
   - name: postman-bin
   - name: gitkraken
@@ -22,7 +21,6 @@ aur_packages:
                                        # (balena-etcher) is unbuildable with npm >= 12
                                        # (removed --arch flag) and drags in electron37
   - name: visual-studio-code-bin
-  - name: claude-desktop-bin           # prebuilt — avoids nodejs-lts-hydrogen build dep
   - name: 1password
   - name: proton-vpn-gtk-app
   - name: proton-mail-bin

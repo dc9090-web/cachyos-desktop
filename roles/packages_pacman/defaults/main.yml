@@ -18,6 +18,7 @@ pacman_packages:
   - speedtest-cli
   # Browsers
   - firefox  # binary build from Mozilla, NOT the flatpak
+  - librewolf  # privacy-focused Firefox fork; now in extra (AUR librewolf-bin is gone)
   # Communication
   - discord
   - signal-desktop
@@ -33,6 +34,7 @@ pacman_packages:
   - steam
   # Desktop / app store
   - cosmic-store  # COSMIC desktop's software store (Flatpak/native frontend)
+  - claude-desktop  # from the cachyos repo (AUR claude-desktop-bin is gone)
   # Containers
   - docker
   - docker-buildx

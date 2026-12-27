@@ -110,12 +110,13 @@ ANSIBLE-MANAGED markers, so the role is idempotent.
 
 - **Shells / TUI:** `zsh`, `starship` *(prompt — replaces CachyOS's default p10k)*, `htop`, `btop`, `nvtop`, `nload`, `dysk`, `tmux`, `fastfetch`
 - **Networking:** `tailscale`, `openssh`, `curl`, `wget`, `speedtest-cli`
-- **Browsers:** `firefox` *(Mozilla binary from `extra`, not the flatpak)*
+- **Browsers:** `firefox` *(Mozilla binary from `extra`, not the flatpak)*, `librewolf` *(privacy-focused Firefox fork — now in `extra`; the AUR `librewolf-bin` is gone)*
 - **Communication:** `discord`, `signal-desktop`
 - **Media:** `vlc`, `mpv`, `gimp`
 - **Files / remote:** `filezilla`, `remmina`, `okular`
 - **Gaming:** `steam` (multilib is on by default in CachyOS)
 - **App store:** `cosmic-store` (COSMIC desktop's software store)
+- **AI:** `claude-desktop` *(from the `cachyos` repo; the AUR `claude-desktop-bin` is gone)*
 - **Containers:** `docker`, `docker-buildx`, `docker-compose`, `ctop`
 - **Editors / terminal:** `nano`, `neovim`, `alacritty`, `obsidian`, `sublime-text`,
   `sunshine` *(last two come from third-party repos configured in `repos`)*
@@ -173,13 +174,11 @@ via paru:
 - `google-chrome`
 - `hexchat` *(moved from pacman — dropped from official Arch repos)*
 - `brave-bin`
-- `librewolf-bin` *(privacy-focused Firefox fork; `-bin` avoids compiling from Firefox source)*
 - `moonlight-qt`
 - `postman-bin`
 - `gitkraken`
 - `balena-etcher` *(USB image flasher)*
 - `visual-studio-code-bin` *(Microsoft's official build — full Marketplace; swap for `code` in `extra` for the FOSS alternative)*
-- `claude-desktop-bin`
 - `1password` *(AUR is the official path per 1Password's docs)*
 - `proton-vpn-gtk-app`
 - `proton-mail-bin`
@@ -187,9 +186,6 @@ via paru:
 Uses `kewlfft.aur.aur` and runs as `target_user` (paru refuses root, by
 design).
 
-> **`claude-desktop` variants in AUR:** `claude-desktop` (default),
-> `claude-desktop-bin`, `claude-desktop-native`, `claude-desktop-appimage`.
-> Swap by editing `aur_packages`.
 
 ### `fonts`
 
